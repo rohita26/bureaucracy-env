@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Bureaucracy AI</title>
+</head>
+<body>
+    <h1>Bureaucracy Navigation Demo 🚀</h1>
+
+    <button onclick="runTask('passport_application')">Passport</button>
+    <button onclick="runTask('driving_license_renewal')">License</button>
+    <button onclick="runTask('business_license_approval')">Business</button>
+
+    <pre id="output"></pre>
+
+    <script>
+        async function runTask(task) {
+            const res = await fetch(`/run/${task}`);
+            const data = await res.json();
+            document.getElementById("output").innerText =
+                JSON.stringify(data, null, 2);
+        }
+    </script>
+</body>
+</html>

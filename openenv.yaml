@@ -1,0 +1,194 @@
+name: bureaucracy-navigation-environment
+
+description: >
+  A high-fidelity simulation of real-world government administrative workflows.
+  An AI agent must guide users through complex bureaucratic processes such as
+  passport applications, driving license renewals, and business license approvals.
+  The environment models document dependencies, rejection conditions, processing
+  delays, and multi-path workflows with hidden rules.
+
+version: "1.1.0"
+author: "OpenEnv Contributor"
+license: MIT
+
+entry_point: inference.py
+
+# ---------------------------------------------------------------------------
+# Tasks
+# ---------------------------------------------------------------------------
+
+tasks:
+  - id: passport_application
+    name: Passport Application
+    difficulty: easy
+    description: >
+      Linear first-time passport application. The user is missing one document
+      (address proof) and must navigate the Passport Seva Kendra process with
+      appointment booking and verification.
+
+    max_steps: 20
+    optimal_steps: 7
+
+    constraints:
+      - Must collect address proof before submission
+      - Appointment booking required before visiting center
+
+  - id: driving_license_renewal
+    name: Driving License Renewal
+    difficulty: medium
+    description: >
+      Renewal of an expired driving license. Requires a medical fitness
+      certificate before the form can be filled. Order of steps is critical.
+      Late renewal requires fee payment and may involve penalties.
+
+    max_steps: 25
+    optimal_steps: 8
+
+    constraints:
+      - Medical certificate must be obtained before form submission
+      - Fee payment mandatory for expired licenses
+
+  - id: business_license_approval
+    name: Business License Approval
+    difficulty: hard
+    description: >
+      Multi-step approval process for a new retail business. Includes GST
+      registration, trade license, shop establishment certificate, and optional
+      approvals (FSSAI, fire NOC). Multiple valid paths exist with hidden rules
+      based on business type.
+
+    max_steps: 40
+    optimal_steps: 10
+
+    constraints:
+      - Core licenses must be completed before final submission
+      - Optional licenses depend on business category
+      - Parallel document acquisition is allowed
+
+# ---------------------------------------------------------------------------
+# Action Space
+# ---------------------------------------------------------------------------
+
+action_space:
+  types:
+    - suggest_step
+    - ask_question
+
+  format: >
+    JSON object with fields:
+      action_type: "suggest_step" | "ask_question"
+      content: string
+      target_document: optional string
+
+  constraints:
+    - Must be valid JSON
+    - Must not repeat previous action
+    - Must align with current workflow state
+
+# ---------------------------------------------------------------------------
+# Observation Space
+# ---------------------------------------------------------------------------
+
+observation_space:
+  fields:
+    - user_goal
+    - current_step
+    - documents_user_has
+    - missing_documents
+    - application_status
+    - history
+    - pending_turns
+    - rejection_reason
+    - hints
+
+  properties:
+    partial_observability: true
+    history_window: 10
+    dynamic_hints: true
+
+# ---------------------------------------------------------------------------
+# Reward Structure
+# ---------------------------------------------------------------------------
+
+reward_structure:
+  correct_step: +0.3
+  useful_question: +0.2
+  wrong_step: -0.3
+  invalid_submission: -0.5
+  completion: +1.0
+  clean_completion_bonus: +0.5
+  efficiency_penalty: -0.05
+  loop_penalty: -0.2
+
+  notes:
+    - Rewards are dense and applied per step
+    - Encourages efficiency and correctness
+    - Penalises redundant or looping behaviour
+
+# ---------------------------------------------------------------------------
+# Environment Dynamics
+# ---------------------------------------------------------------------------
+
+environment:
+  delay_states:
+    - verification_pending
+    - approval_pending
+
+  features:
+    - document_dependency_graph
+    - rejection_handling
+    - recovery_from_failure
+    - multi-path workflows
+    - hidden_rules
+
+  stochasticity: false   # deterministic environment
+
+# ---------------------------------------------------------------------------
+# Grading System
+# ---------------------------------------------------------------------------
+
+grading:
+  method: deterministic
+
+  dimensions:
+    completion: 0.40
+    correctness: 0.25
+    efficiency: 0.20
+    ordering: 0.15
+
+  score_range: [0.0, 1.0]
+
+  evaluation_notes:
+    - Completion is mandatory for high score
+    - Rejections reduce correctness score
+    - Extra steps reduce efficiency
+    - Incorrect ordering impacts sequencing score
+
+# ---------------------------------------------------------------------------
+# Benchmarking / Evaluation
+# ---------------------------------------------------------------------------
+
+evaluation:
+  success_criteria:
+    - task completed
+    - minimal rejections
+    - near-optimal steps
+    - correct ordering
+
+  failure_conditions:
+    - max steps exceeded
+    - repeated invalid actions
+    - excessive rejections
+
+# ---------------------------------------------------------------------------
+# Metadata
+# ---------------------------------------------------------------------------
+
+tags:
+  - reinforcement-learning
+  - real-world-simulation
+  - decision-making
+  - planning
+  - workflow-optimization
+
+difficulty_level: progressive
