@@ -6,7 +6,7 @@ LABEL description="Bureaucracy Navigation Environment"
 WORKDIR /app
 
 # Install dependencies
-RUN pip install --no-cache-dir openai pyyaml
+RUN pip install --no-cache-dir openai pyyaml openenv-core pydantic
 
 # Copy project files
 COPY env/ ./env/
